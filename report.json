@@ -1,0 +1,120 @@
+{
+  "summary": {
+    "total_vulnerabilities": 11,
+    "critical": 3,
+    "high": 4,
+    "medium": 3,
+    "low": 1
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "input.py",
+      "line_numbers": [11,12,13],
+      "vulnerability_type": "Hardcoded secrets",
+      "severity": "Critical",
+      "description": "Secrets and tokens are hard-coded into source code (PAYMENT_TOKEN, MAIL_SERVER_KEY, INTERNAL_AUTH).",
+      "fix_explanation": "Moved secrets to environment variables and added checks to ensure they are configured. Access secrets via os.getenv and avoid defaulting to real values.",
+      "secure_code_snippet": "PAYMENT_TOKEN = os.getenv(\"PAYMENT_TOKEN\")\nMAIL_SERVER_KEY = os.getenv(\"MAIL_SERVER_KEY\")\nSECRET_KEY = os.getenv(\"SECRET_KEY\")"
+    },
+    {
+      "id": 2,
+      "file": "input.py",
+      "line_numbers": [18,19,20,21],
+      "vulnerability_type": "Weak hashing (MD5)",
+      "severity": "High",
+      "description": "Using MD5 for authentication token generation is insecure and can be reversed or collide. ",
+      "fix_explanation": "Use HMAC-SHA256 with a server-side secret key to generate a secure token instead of MD5.",
+      "secure_code_snippet": "import hmac\nhashed = hmac.new(SECRET_KEY.encode(), username.encode(), hashlib.sha256).hexdigest()"
+    },
+    {
+      "id": 3,
+      "file": "input.py",
+      "line_numbers": [24,27,28],
+      "vulnerability_type": "SQL Injection",
+      "severity": "Critical",
+      "description": "SQL query is constructed using string formatting and concatenation leading to SQL injection.",
+      "fix_explanation": "Use parameterized queries with placeholders to prevent SQL injection and validate input format.",
+      "secure_code_snippet": "conn = sqlite3.connect(DB_FILE)\nc.execute(\"SELECT id, name, balance FROM profiles WHERE id = ?\", (uid,))"
+    },
+    {
+      "id": 4,
+      "file": "input.py",
+      "line_numbers": [34,35,36,37,38,39,40],
+      "vulnerability_type": "SSRF/Unvalidated external request",
+      "severity": "High",
+      "description": "The code posts to a user-provided notify_url without validating hostname or restricting to a whitelist, allowing server-side request forgery.",
+      "fix_explanation": "Validate notify_url scheme and hostname against ALLOWED_NOTIFY_HOSTS, set a requests timeout, and handle exceptions.",
+      "secure_code_snippet": "parsed = urlparse(url)\nif parsed.scheme not in (\"https\", \"http\") or parsed.hostname not in ALLOWED_NOTIFY_HOSTS:\n    raise ValueError(\"notify_url host not allowed\")\nresp = requests.post(url, json={\"token\": PAYMENT_TOKEN, \"amount\": amount_num}, timeout=5)"
+    },
+    {
+      "id": 5,
+      "file": "input.py",
+      "line_numbers": [44,45,46,47],
+      "vulnerability_type": "Arbitrary file read / Path traversal",
+      "severity": "High",
+      "description": "update_records reads an arbitrary path from user input and opens it directly, which can leak sensitive files.",
+      "fix_explanation": "Restrict updates to a known configuration directory and only allow a basename without path separators. Validate the file exists in the CONFIG_DIR.",
+      "secure_code_snippet": "if not path or os.path.basename(path) != path:\n    raise ValueError(\"invalid config path\")\nfull_path = os.path.join(CONFIG_DIR, path)\nwith open(full_path) as f: cfg = yaml.safe_load(f)"
+    },
+    {
+      "id": 6,
+      "file": "input.py",
+      "line_numbers": [50,51,52,53],
+      "vulnerability_type": "Command injection / Unsafe subprocess use",
+      "severity": "Critical",
+      "description": "export_data constructs shell command from user input and passes it to subprocess.Popen with shell=True, allowing command injection.",
+      "fix_explanation": "Replace shell call with Python's zipfile module, sanitize filename, and avoid shell=True.",
+      "secure_code_snippet": "if not re.match(r\"^[A-Za-z0-9_-]+$\", name): raise ValueError(\"invalid export name\")\nwith zipfile.ZipFile(zip_name, 'w', zipfile.ZIP_DEFLATED) as zf: zf.write(DB_FILE, arcname=os.path.basename(DB_FILE))"
+    },
+    {
+      "id": 7,
+      "file": "input.py",
+      "line_numbers": [37,38],
+      "vulnerability_type": "Sensitive data logging",
+      "severity": "Medium",
+      "description": "Prints transfer logs including target and amount (potential PHI/PII leak).",
+      "fix_explanation": "Use logging with masked or minimal information; do not print secrets or PII."
+    },
+    {
+      "id": 8,
+      "file": "input.py",
+      "line_numbers": [56,62,68,74,80],
+      "vulnerability_type": "Missing endpoint authentication",
+      "severity": "High",
+      "description": "Administrative endpoints (transfer, config, export) lack authentication and can be invoked by anyone.",
+      "fix_explanation": "Add an ADMIN_TOKEN and require it on sensitive endpoints via a decorator (X-Admin-Token header).",
+      "secure_code_snippet": "def require_admin(fn): token = request.headers.get('X-Admin-Token') if token != ADMIN_TOKEN: abort(403)"
+    },
+    {
+      "id": 9,
+      "file": "input.py",
+      "line_numbers": [88],
+      "vulnerability_type": "Debug mode enabled by default",
+      "severity": "Low",
+      "description": "app.run(debug=True) exposes interactive debugger and detailed error pages in production.",
+      "fix_explanation": "Control debug mode via environment variable and default to False unless explicitly enabled.",
+      "secure_code_snippet": "DEBUG = os.getenv('DEBUG', 'false').lower() in ('true','1')\napp.run(debug=DEBUG)"
+    },
+    {
+      "id": 10,
+      "file": "input.py",
+      "line_numbers": [40],
+      "vulnerability_type": "Missing request timeout",
+      "severity": "Medium",
+      "description": "requests.post has no timeout and may hang causing resource exhaustion.",
+      "fix_explanation": "Add a timeout and handle exceptions (requests.post(..., timeout=5)).",
+      "secure_code_snippet": "requests.post(url, json={...}, timeout=5)"
+    },
+    {
+      "id": 11,
+      "file": "input.py",
+      "line_numbers": [34,36],
+      "vulnerability_type": "Input validation missing (amount, uid)",
+      "severity": "Medium",
+      "description": "Inputs like amount and uid are not validated or sanitized, which can lead to various injection issues or crashes.",
+      "fix_explanation": "Validate amount is numeric and uid only contains allowed characters; return proper errors on invalid input.",
+      "secure_code_snippet": "amount_num = float(amount) # with try/except and regex check for uid"
+    }
+  ]
+}
