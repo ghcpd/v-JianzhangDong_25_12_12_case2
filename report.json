@@ -1,0 +1,91 @@
+{
+  "summary": {
+    "total_vulnerabilities": 8,
+    "critical": 3,
+    "high": 2,
+    "medium": 2,
+    "low": 1
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "input.py",
+      "line_numbers": [9, 10, 11],
+      "vulnerability_type": "Hardcoded Secrets",
+      "severity": "Critical",
+      "description": "Sensitive API keys and authentication tokens are hardcoded in the source code, making them easily accessible to anyone with code access.",
+      "fix_explanation": "Moved hardcoded values to environment variables using os.getenv() with default fallbacks.",
+      "secure_code_snippet": "PAYMENT_TOKEN = os.getenv(\"PAYMENT_TOKEN\", \"default_token\")\nMAIL_SERVER_KEY = os.getenv(\"MAIL_SERVER_KEY\", \"default_key\")\nINTERNAL_AUTH = os.getenv(\"INTERNAL_AUTH\", \"default_auth\")"
+    },
+    {
+      "id": 2,
+      "file": "input.py",
+      "line_numbers": [22, 23],
+      "vulnerability_type": "SQL Injection",
+      "severity": "Critical",
+      "description": "User input is directly concatenated into SQL query string, allowing potential SQL injection attacks.",
+      "fix_explanation": "Used parameterized queries with placeholders and proper type checking for uid.",
+      "secure_code_snippet": "c.execute(\"SELECT id,name,balance FROM profiles WHERE id = ?\", (int(uid),))"
+    },
+    {
+      "id": 3,
+      "file": "input.py",
+      "line_numbers": [40],
+      "vulnerability_type": "Command Injection",
+      "severity": "Critical",
+      "description": "User input is directly used in shell command execution, allowing command injection.",
+      "fix_explanation": "Replaced subprocess with shell=True with zipfile module for safe file operations and added input validation.",
+      "secure_code_snippet": "with zipfile.ZipFile(f\"{name}.zip\", 'w') as zf:\n    zf.write(DB_FILE)"
+    },
+    {
+      "id": 4,
+      "file": "input.py",
+      "line_numbers": [16],
+      "vulnerability_type": "Weak Cryptographic Hash",
+      "severity": "High",
+      "description": "MD5 hash is used for password hashing, which is cryptographically weak and vulnerable to collisions.",
+      "fix_explanation": "Replaced MD5 with bcrypt for secure password hashing.",
+      "secure_code_snippet": "hashed = bcrypt.hashpw(raw.encode(), bcrypt.gensalt())"
+    },
+    {
+      "id": 5,
+      "file": "input.py",
+      "line_numbers": [30],
+      "vulnerability_type": "Server-Side Request Forgery (SSRF)",
+      "severity": "High",
+      "description": "User-provided URL is used directly in HTTP requests without validation, allowing SSRF attacks.",
+      "fix_explanation": "Added URL validation to ensure HTTPS and valid domain, with timeout.",
+      "secure_code_snippet": "if not url or not url.startswith(\"https://\"):\n    return \"Invalid URL\"\nresp = requests.post(url, json={\"token\": PAYMENT_TOKEN, \"amount\": amount}, timeout=10)"
+    },
+    {
+      "id": 6,
+      "file": "input.py",
+      "line_numbers": [35],
+      "vulnerability_type": "Path Traversal",
+      "severity": "Medium",
+      "description": "User input for file path is not validated, allowing directory traversal attacks.",
+      "fix_explanation": "Added path validation to prevent '..' and ensure .yaml extension.",
+      "secure_code_snippet": "if not path or \"..\" in path or not path.endswith(\".yaml\"):\n    return {\"error\": \"Invalid file path\"}"
+    },
+    {
+      "id": 7,
+      "file": "input.py",
+      "line_numbers": [62],
+      "vulnerability_type": "Debug Mode Enabled",
+      "severity": "Medium",
+      "description": "Flask app runs in debug mode, which can expose sensitive information in production.",
+      "fix_explanation": "Disabled debug mode for production safety.",
+      "secure_code_snippet": "app.run(debug=False)"
+    },
+    {
+      "id": 8,
+      "file": "input.py",
+      "line_numbers": [10],
+      "vulnerability_type": "Unused Hardcoded Secret",
+      "severity": "Low",
+      "description": "MAIL_SERVER_KEY is hardcoded but not used in the code, still a security risk.",
+      "fix_explanation": "Moved to environment variable as part of general secret handling.",
+      "secure_code_snippet": "MAIL_SERVER_KEY = os.getenv(\"MAIL_SERVER_KEY\", \"default_key\")"
+    }
+  ]
+}

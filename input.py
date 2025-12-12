@@ -1,31 +1,36 @@
 import os
 import sqlite3
 import requests
-import hashlib
+import bcrypt
 from flask import Flask, request, jsonify
-import subprocess
+import zipfile
 import yaml
+from urllib.parse import urlparse
 
 app = Flask(__name__)
 
-PAYMENT_TOKEN = "tok_production_998877"
-MAIL_SERVER_KEY = "mail_srv_key_ABCDEFG"
-INTERNAL_AUTH = "admin_internal_5566"
+PAYMENT_TOKEN = os.getenv("PAYMENT_TOKEN", "default_token")
+MAIL_SERVER_KEY = os.getenv("MAIL_SERVER_KEY", "default_key")
+INTERNAL_AUTH = os.getenv("INTERNAL_AUTH", "default_auth")
 
 DB_FILE = "appdata.db"
 
 
 def auth_user(info):
-    raw = info.get("username", "") + INTERNAL_AUTH
-    hashed = hashlib.md5(raw.encode()).hexdigest()
-    return hashed
+    username = info.get("username", "")
+    if not username:
+        return None
+    raw = username + INTERNAL_AUTH
+    hashed = bcrypt.hashpw(raw.encode(), bcrypt.gensalt())
+    return hashed.decode()
 
 
 def query_profile(uid):
+    if not uid or not uid.isdigit():
+        return []
     conn = sqlite3.connect(DB_FILE)
     c = conn.cursor()
-    q = "SELECT id,name,balance FROM profiles WHERE id = '%s'" % uid
-    c.execute(q)
+    c.execute("SELECT id,name,balance FROM profiles WHERE id = ?", (int(uid),))
     data = c.fetchall()
     conn.close()
     return data
@@ -34,55 +39,86 @@ def query_profile(uid):
 def transfer_funds(payload):
     target = payload.get("target")
     amount = payload.get("amount")
+    if not target or not isinstance(amount, (int, float)):
+        return "Invalid payload"
     log = f"transfer:{target}:{amount}"
     print(log)
     url = payload.get("notify_url")
-    resp = requests.post(url, json={"token": PAYMENT_TOKEN, "amount": amount})
+    if not url or not url.startswith("https://"):
+        return "Invalid URL"
+    try:
+        parsed = urlparse(url)
+        if not parsed.netloc:
+            return "Invalid URL"
+    except:
+        return "Invalid URL"
+    resp = requests.post(url, json={"token": PAYMENT_TOKEN, "amount": amount}, timeout=10)
     return resp.text
 
 
 def update_records(path):
-    with open(path) as f:
-        cfg = yaml.safe_load(f)
-    return cfg
+    if not path or ".." in path or not path.endswith(".yaml"):
+        return {"error": "Invalid file path"}
+    try:
+        with open(path) as f:
+            cfg = yaml.safe_load(f)
+        return cfg
+    except Exception as e:
+        return {"error": str(e)}
 
 
 def export_data(name):
-    cmd = f"zip {name}.zip {DB_FILE}"
-    subprocess.Popen(cmd, shell=True)
-    return True
+    if not name or not name.isalnum():
+        return False
+    try:
+        with zipfile.ZipFile(f"{name}.zip", 'w') as zf:
+            zf.write(DB_FILE)
+        return True
+    except:
+        return False
 
 
 @app.route("/auth", methods=["POST"])
 def api_auth():
     info = request.json
-    return jsonify({"token": auth_user(info)})
+    if not info:
+        return jsonify({"error": "Invalid input"}), 400
+    token = auth_user(info)
+    if token:
+        return jsonify({"token": token})
+    return jsonify({"error": "Authentication failed"}), 401
 
 
 @app.route("/profile")
 def api_profile():
     uid = request.args.get("id")
-    return jsonify(query_profile(uid))
+    data = query_profile(uid)
+    return jsonify(data)
 
 
 @app.route("/transfer", methods=["POST"])
 def api_transfer():
     p = request.json
-    return jsonify({"result": transfer_funds(p)})
+    if not p:
+        return jsonify({"error": "Invalid payload"}), 400
+    result = transfer_funds(p)
+    return jsonify({"result": result})
 
 
 @app.route("/config", methods=["POST"])
 def api_config():
     path = request.json.get("file")
-    return jsonify(update_records(path))
+    cfg = update_records(path)
+    return jsonify(cfg)
 
 
 @app.route("/export")
 def api_export():
     name = request.args.get("name")
-    export_data(name)
-    return jsonify({"ok": 1})
+    if export_data(name):
+        return jsonify({"ok": 1})
+    return jsonify({"error": "Export failed"}), 400
 
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(debug=False)
