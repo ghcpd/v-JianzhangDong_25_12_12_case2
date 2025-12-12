@@ -1,0 +1,90 @@
+[2025-12-12 15:41:49] [INFO] ======================================================================
+[2025-12-12 15:41:49] [INFO] Security Audit Test Suite Started
+[2025-12-12 15:41:49] [INFO] Platform: Windows
+[2025-12-12 15:41:49] [INFO] Python: 3.14.0
+[2025-12-12 15:41:49] [INFO] ======================================================================
+[2025-12-12 15:41:49] [INFO] 
+>>> Testing input_backup.py (Vulnerable Version)
+[2025-12-12 15:41:49] [INFO] ----------------------------------------------------------------------
+[2025-12-12 15:41:49] [INFO] File: input_backup.py
+[2025-12-12 15:41:49] [INFO]   [1/3] Checking Python syntax...
+[2025-12-12 15:42:03] [INFO] ======================================================================
+[2025-12-12 15:42:03] [INFO] Security Audit Test Suite Started
+[2025-12-12 15:42:03] [INFO] Platform: Windows
+[2025-12-12 15:42:03] [INFO] Python: 3.14.0
+[2025-12-12 15:42:03] [INFO] ======================================================================
+[2025-12-12 15:42:03] [INFO] 
+>>> Testing input_backup.py (Vulnerable Version)
+[2025-12-12 15:42:03] [INFO] ----------------------------------------------------------------------
+[2025-12-12 15:42:03] [INFO] File: input_backup.py
+[2025-12-12 15:42:03] [INFO]   [1/3] Checking Python syntax...
+[2025-12-12 15:42:37] [INFO] ======================================================================
+[2025-12-12 15:42:37] [INFO] Security Audit Test Suite Started
+[2025-12-12 15:42:37] [INFO] Platform: Windows
+[2025-12-12 15:42:37] [INFO] Python: 3.14.0
+[2025-12-12 15:42:37] [INFO] ======================================================================
+[2025-12-12 15:42:37] [INFO] 
+>>> Testing input_backup.py (Vulnerable Version)
+[2025-12-12 15:42:37] [INFO] ----------------------------------------------------------------------
+[2025-12-12 15:42:37] [INFO] File: input_backup.py
+[2025-12-12 15:42:37] [INFO]   [1/3] Checking Python syntax...
+[2025-12-12 15:42:37] [INFO]   [OK] Syntax check passed
+[2025-12-12 15:42:37] [INFO]   [2/3] Checking for security issues...
+[2025-12-12 15:42:37] [INFO]     Detected issues: hardcoded_secrets, sql_injection, command_injection, weak_hashing, debug_mode_enabled
+[2025-12-12 15:42:37] [INFO]   [OK] Security checks passed
+[2025-12-12 15:42:37] [INFO]   [3/3] Checking imports...
+[2025-12-12 15:42:37] [INFO]   [OK] Import check passed
+[2025-12-12 15:42:37] [INFO] 
+>>> Testing input.py (Secured Version)
+[2025-12-12 15:42:37] [INFO] ----------------------------------------------------------------------
+[2025-12-12 15:42:37] [INFO] File: input.py
+[2025-12-12 15:42:37] [INFO]   [1/3] Checking Python syntax...
+[2025-12-12 15:42:37] [INFO]   [OK] Syntax check passed
+[2025-12-12 15:42:37] [INFO]   [2/3] Checking for security issues...
+[2025-12-12 15:42:37] [INFO]   [OK] Security checks passed
+[2025-12-12 15:42:37] [INFO]   [3/3] Checking imports...
+[2025-12-12 15:42:37] [INFO]   [OK] Import check passed
+[2025-12-12 15:42:37] [INFO] 
+>>> Running Platform-Specific Tests
+[2025-12-12 15:42:37] [INFO] ----------------------------------------------------------------------
+[2025-12-12 15:42:37] [INFO] Running Windows test script (run_test.bat)...
+[2025-12-12 15:42:38] [INFO]   === Flask Application Security Tests ===
+[2025-12-12 15:42:38] [INFO]   Environment: Windows
+[2025-12-12 15:42:38] [INFO]   Flask Debug: false
+[2025-12-12 15:42:38] [INFO]   [TEST 1] Checking Python syntax...
+[2025-12-12 15:42:38] [INFO]   . Python syntax check passed
+[2025-12-12 15:42:38] [INFO]   [TEST 2] Checking module imports...
+[2025-12-12 15:42:38] [INFO]   [TEST 3] Checking for hardcoded secrets in input.py...
+[2025-12-12 15:42:38] [INFO]   . No hardcoded secrets found in input.py
+[2025-12-12 15:42:38] [INFO]   [TEST 4] Checking for hardcoded secrets in input_backup.py...
+[2025-12-12 15:42:38] [INFO]   . Hardcoded secrets present in input_backup.py (expected)
+[2025-12-12 15:42:38] [INFO]   [TEST 5] Checking for SQL injection vulnerability in input_backup.py...
+[2025-12-12 15:42:38] [INFO]   . SQL injection vulnerability detected (expected)
+[2025-12-12 15:42:38] [INFO]   [TEST 6] Checking for parametrized queries in input.py...
+[2025-12-12 15:42:38] [INFO]   . Parametrized queries found (secure)
+[2025-12-12 15:42:38] [INFO]   [TEST 7] Checking for command injection vulnerability in input_backup.py...
+[2025-12-12 15:42:38] [INFO]   . Command injection vulnerability detected (expected)
+[2025-12-12 15:42:38] [INFO]   [TEST 8] Checking for secure subprocess usage in input.py...
+[2025-12-12 15:42:38] [INFO]   . Secure subprocess usage found
+[2025-12-12 15:42:38] [INFO]   [TEST 9] Checking debug mode configuration...
+[2025-12-12 15:42:38] [INFO]   . Debug mode is controlled by environment variable
+[2025-12-12 15:42:38] [INFO]   [TEST 10] Checking for weak MD5 hashing in input_backup.py...
+[2025-12-12 15:42:38] [INFO]   . MD5 vulnerability detected (expected)
+[2025-12-12 15:42:38] [INFO]   [TEST 11] Checking for strong SHA256 hashing in input.py...
+[2025-12-12 15:42:38] [INFO]   . Strong HMAC-SHA256 found
+[2025-12-12 15:42:38] [INFO]   [TEST 12] Checking for proper logging in input.py...
+[2025-12-12 15:42:38] [INFO]   . Proper logging framework implemented
+[2025-12-12 15:42:38] [INFO]   [TEST 13] Checking for error handling in endpoints...
+[2025-12-12 15:42:38] [INFO]   . Error handling implemented in endpoints
+[2025-12-12 15:42:38] [INFO]   [TEST 14] Checking for input validation...
+[2025-12-12 15:42:38] [INFO]   . Input validation implemented
+[2025-12-12 15:42:38] [INFO]   === All Tests Completed Successfully ===
+[2025-12-12 15:42:38] [INFO] [OK] Platform-specific tests passed
+[2025-12-12 15:42:38] [INFO] 
+======================================================================
+[2025-12-12 15:42:38] [INFO] Test Suite Summary
+[2025-12-12 15:42:38] [INFO] ======================================================================
+[2025-12-12 15:42:38] [SUCCESS] TEST PASSED
+[2025-12-12 15:42:38] [INFO] ======================================================================
+[2025-12-12 15:42:38] [INFO] 
+Report saved to: logs\test_report.json
