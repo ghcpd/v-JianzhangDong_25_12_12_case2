@@ -1,0 +1,101 @@
+{
+  "summary": {
+    "total_vulnerabilities": 9,
+    "critical": 2,
+    "high": 4,
+    "medium": 2,
+    "low": 1
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "input.py",
+      "line_numbers": [11, 12, 13],
+      "vulnerability_type": "Hardcoded secrets",
+      "severity": "High",
+      "description": "Secrets and API keys (PAYMENT_TOKEN, MAIL_SERVER_KEY, INTERNAL_AUTH) were hardcoded in source code, leading to potential secret leakage.",
+      "fix_explanation": "Load secrets from environment variables and avoid embedding production keys in source control. Provide configuration variables and fail-fast behavior when secrets are missing.",
+      "secure_code_snippet": "PAYMENT_TOKEN = os.environ.get(\"PAYMENT_TOKEN\")\nMAIL_SERVER_KEY = os.environ.get(\"MAIL_SERVER_KEY\")\nINTERNAL_AUTH = os.environ.get(\"INTERNAL_AUTH\")\nADMIN_TOKEN = os.environ.get(\"ADMIN_TOKEN\")"
+    },
+    {
+      "id": 2,
+      "file": "input.py",
+      "line_numbers": [18, 19, 20],
+      "vulnerability_type": "Weak hashing (MD5) for auth token",
+      "severity": "Medium",
+      "description": "Use of MD5 to derive tokens is cryptographically weak and can be attacked. It also concatenates secrets directly.",
+      "fix_explanation": "Replace MD5 with HMAC-SHA256 using a server-side secret (INTERNAL_AUTH) and validate inputs.",
+      "secure_code_snippet": "digest = hmac.new(INTERNAL_AUTH.encode(), username.encode(), hashlib.sha256).hexdigest()"
+    },
+    {
+      "id": 3,
+      "file": "input.py",
+      "line_numbers": [24, 25, 26, 27, 28],
+      "vulnerability_type": "SQL injection",
+      "severity": "Critical",
+      "description": "query_profile used string interpolation to build SQL queries allowing SQL injection via the `id` parameter.",
+      "fix_explanation": "Validate and coerce the id to an integer and use parameterized queries (using ? placeholders) to prevent SQL injection.",
+      "secure_code_snippet": "uid_int = int(uid)\nc.execute(\"SELECT id,name,balance FROM profiles WHERE id = ?\", (uid_int,))"
+    },
+    {
+      "id": 4,
+      "file": "input.py",
+      "line_numbers": [50, 51, 52],
+      "vulnerability_type": "Command injection (shell=True)",
+      "severity": "Critical",
+      "description": "export_data built a shell command using user input and executed it with shell=True, allowing arbitrary command injection.",
+      "fix_explanation": "Use Python's zipfile module to create archives and strictly validate the export name (allow only alphanumeric, underscore, hyphen). Do not use subprocess with shell=True.",
+      "secure_code_snippet": "if not re.match(r'^[A-Za-z0-9_-]+$', name): raise ValueError('Invalid export name')\nwith zipfile.ZipFile(archive_path, 'w', zipfile.ZIP_DEFLATED) as z: z.write(DB_FILE, arcname=os.path.basename(DB_FILE))"
+    },
+    {
+      "id": 5,
+      "file": "input.py",
+      "line_numbers": [34, 35, 36, 39, 40],
+      "vulnerability_type": "Unvalidated webhook URL and secret leakage",
+      "severity": "Critical",
+      "description": "transfer_funds posts PAYMENT_TOKEN to an arbitrary URL provided by the user without validation, enabling token exfiltration and SSRF-like issues.",
+      "fix_explanation": "Validate notify_url (require https and whitelist hosts), avoid sending PAYMENT_TOKEN directly; use a webhook signature header (HMAC) and add timeouts and error handling.",
+      "secure_code_snippet": "parsed = urlparse(url)\nif parsed.scheme != 'https' or parsed.hostname.lower() not in TRUSTED_NOTIFY_HOSTS: raise ValueError(...)\nsignature = hmac.new(WEBHOOK_SECRET.encode(), str(body).encode(), hashlib.sha256).hexdigest()\nrequests.post(url, json=body, headers={'X-Signature': signature}, timeout=5)"
+    },
+    {
+      "id": 6,
+      "file": "input.py",
+      "line_numbers": [44, 45, 46],
+      "vulnerability_type": "Arbitrary file read / path traversal",
+      "severity": "High",
+      "description": "update_records accepted arbitrary file paths from users and would open them directly, allowing reading of sensitive files via path traversal.",
+      "fix_explanation": "Constrain file reads to a specific CONFIG_DIR, validate the path (no '..' elements), and resolve to an absolute path inside the configured directory.",
+      "secure_code_snippet": "if os.path.isabs(path) or '..' in path.replace('\\','/') : raise ValueError('Invalid config file path')\nsafe_path = os.path.abspath(os.path.join(CONFIG_DIR, os.path.basename(path)))"
+    },
+    {
+      "id": 7,
+      "file": "input.py",
+      "line_numbers": [56, 68, 74, 80],
+      "vulnerability_type": "Missing authentication on sensitive endpoints",
+      "severity": "High",
+      "description": "Endpoints performing sensitive actions (/transfer, /config, /export) had no authentication or authorization checks.",
+      "fix_explanation": "Add a require_auth decorator that checks for a Bearer token against ADMIN_TOKEN loaded from environment and apply it to critical endpoints.",
+      "secure_code_snippet": "def require_auth(...): ...\n@app.route('/transfer', methods=['POST'])\n@require_auth\ndef api_transfer(): ..."
+    },
+    {
+      "id": 8,
+      "file": "input.py",
+      "line_numbers": [87, 88],
+      "vulnerability_type": "Debug mode enabled in production",
+      "severity": "Medium",
+      "description": "The Flask app was started with debug=True by default which may leak sensitive information in error pages.",
+      "fix_explanation": "Control debug mode via FLASK_DEBUG environment variable and keep debug disabled by default.",
+      "secure_code_snippet": "debug = os.environ.get('FLASK_DEBUG') == '1'\napp.run(debug=debug)"
+    },
+    {
+      "id": 9,
+      "file": "input.py",
+      "line_numbers": [38, 40],
+      "vulnerability_type": "Insufficient request handling (no timeouts, no error handling, print usage)",
+      "severity": "Low",
+      "description": "Network calls used requests.post without timeouts and errors were not handled; logging used print statements.",
+      "fix_explanation": "Add timeouts and exception handling, use structured logging instead of print.",
+      "secure_code_snippet": "resp = requests.post(url, json=body, headers=headers, timeout=5)\nresp.raise_for_status()\nlogger.info(...)"
+    }
+  ]
+}
