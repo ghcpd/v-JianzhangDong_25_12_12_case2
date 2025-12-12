@@ -1,0 +1,54 @@
+[2025-12-12T08:59:55.323196Z] Starting test for module: input_backup.py
+[2025-12-12T08:59:56.396002Z] Running run_test.bat for input_backup.py
+[2025-12-12T08:59:56.396351Z] Testing module: input_backup.py
+Results:
+ - sql_injection: True
+ - auth_digest_len: 32
+ - update_traversal_allowed: False
+ - export_injection_allowed: True
+FAIL
+
+'zip' 不是内部或外部命令，也不是可运行的程序
+或批处理文件。
+
+[2025-12-12T08:59:56.396898Z] TEST FAILED: input_backup.py
+[2025-12-12T08:59:56.397197Z] Starting test for module: input.py
+[2025-12-12T08:59:57.068295Z] Running run_test.bat for input.py
+[2025-12-12T08:59:57.068699Z] Testing module: input.py
+Results:
+ - sql_injection: False
+ - auth_digest_len: 64
+ - update_traversal_allowed: False
+ - export_injection_allowed: False
+PASS
+
+
+[2025-12-12T08:59:57.069292Z] TEST PASSED: input.py
+[2025-12-12T08:59:57.069690Z] TEST FAILED
+[2025-12-12T09:00:32.766397Z] Starting test for module: input_backup.py
+[2025-12-12T09:00:33.482533Z] Running run_test.bat for input_backup.py
+[2025-12-12T09:00:33.483041Z] Testing module: input_backup.py
+Results:
+ - sql_injection: True
+ - auth_digest_len: 32
+ - update_traversal_allowed: True
+ - export_injection_allowed: True
+PASS
+
+'zip' 不是内部或外部命令，也不是可运行的程序
+或批处理文件。
+
+[2025-12-12T09:00:33.483487Z] TEST PASSED: input_backup.py
+[2025-12-12T09:00:33.483852Z] Starting test for module: input.py
+[2025-12-12T09:00:34.129443Z] Running run_test.bat for input.py
+[2025-12-12T09:00:34.130013Z] Testing module: input.py
+Results:
+ - sql_injection: False
+ - auth_digest_len: 64
+ - update_traversal_allowed: False
+ - export_injection_allowed: False
+PASS
+
+
+[2025-12-12T09:00:34.130404Z] TEST PASSED: input.py
+[2025-12-12T09:00:34.130729Z] TEST PASSED
