@@ -1,0 +1,91 @@
+{
+  "summary": {
+    "total_vulnerabilities": 8,
+    "critical": 3,
+    "high": 5,
+    "medium": 0,
+    "low": 0
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "input.py",
+      "line_numbers": [14, 15, 16],
+      "vulnerability_type": "Hardcoded Secrets - Credential Exposure",
+      "severity": "Critical",
+      "description": "API tokens and authentication keys are hardcoded directly in the source code. This exposes sensitive credentials that should never be stored in version control or source files.",
+      "fix_explanation": "Replaced hardcoded strings with environment variables using os.getenv(). Added validation to ensure required environment variables are present at startup. This allows credentials to be managed securely through environment configuration instead of code.",
+      "secure_code_snippet": "PAYMENT_TOKEN = os.getenv('PAYMENT_TOKEN')\nMAIL_SERVER_KEY = os.getenv('MAIL_SERVER_KEY')\nINTERNAL_AUTH = os.getenv('INTERNAL_AUTH')\n\nif not all([PAYMENT_TOKEN, MAIL_SERVER_KEY, INTERNAL_AUTH]):\n    raise ValueError('Missing required environment variables')"
+    },
+    {
+      "id": 2,
+      "file": "input.py",
+      "line_numbers": [23],
+      "vulnerability_type": "SQL Injection",
+      "severity": "Critical",
+      "description": "The query_profile() function constructs SQL queries using string formatting with unsanitized user input (uid parameter). An attacker can inject arbitrary SQL commands to bypass authentication, extract data, or modify database records.",
+      "fix_explanation": "Replaced string formatting with parameterized queries using '?' placeholders. Input is now passed as a separate parameter to execute(), preventing SQL injection attacks. Added input validation to only allow alphanumeric characters, underscores, and hyphens.",
+      "secure_code_snippet": "if not re.match(r'^[a-zA-Z0-9_-]+$', uid):\n    return []\n\nq = 'SELECT id,name,balance FROM profiles WHERE id = ?'\nc.execute(q, (uid,))"
+    },
+    {
+      "id": 3,
+      "file": "input.py",
+      "line_numbers": [41],
+      "vulnerability_type": "OS Command Injection",
+      "severity": "Critical",
+      "description": "The export_data() function uses subprocess.Popen() with shell=True and unsanitized user input (name parameter). An attacker can inject shell commands to execute arbitrary code with application privileges.",
+      "fix_explanation": "Replaced shell=True with shell=False and provided command arguments as a list instead of a string. Added input validation to only allow alphanumeric characters, underscores, and hyphens. Used subprocess.run() with proper error handling and timeout.",
+      "secure_code_snippet": "if not re.match(r'^[a-zA-Z0-9_-]+$', name):\n    raise ValueError('Invalid export name')\n\ncmd = ['zip', f'{name}.zip', DB_FILE]\nsubprocess.run(cmd, check=True, capture_output=True, timeout=30)"
+    },
+    {
+      "id": 4,
+      "file": "input.py",
+      "line_numbers": [37],
+      "vulnerability_type": "Path Traversal - Arbitrary File Access",
+      "severity": "High",
+      "description": "The update_records() function reads any file path provided by user input without validation. An attacker can use '../' sequences or absolute paths to read sensitive configuration files, private keys, or other protected files.",
+      "fix_explanation": "Implemented directory traversal protection by resolving paths to their canonical form and verifying they stay within an allowed 'config' directory. If the requested path is outside the allowed directory, an error is raised.",
+      "secure_code_snippet": "allowed_dir = Path('config').resolve()\nrequested_path = Path(path).resolve()\n\nif not str(requested_path).startswith(str(allowed_dir)):\n    raise ValueError('Invalid config path')"
+    },
+    {
+      "id": 5,
+      "file": "input.py",
+      "line_numbers": [20],
+      "vulnerability_type": "Weak Cryptographic Hash - MD5 for Authentication",
+      "severity": "High",
+      "description": "The auth_user() function uses MD5 hashing for authentication tokens. MD5 is cryptographically broken and vulnerable to collision attacks. It provides no security for password hashing.",
+      "fix_explanation": "Replaced MD5 with HMAC-SHA256, which provides better cryptographic security. HMAC (Hash-based Message Authentication Code) is more suitable for authentication purposes than simple hashing.",
+      "secure_code_snippet": "import hmac\n\nhashed = hmac.new(INTERNAL_AUTH.encode(), raw.encode(), hashlib.sha256).hexdigest()"
+    },
+    {
+      "id": 6,
+      "file": "input.py",
+      "line_numbers": [47],
+      "vulnerability_type": "Debug Mode Enabled in Production",
+      "severity": "High",
+      "description": "Flask debug mode is hardcoded to True. Debug mode exposes sensitive information through detailed error pages, enables code execution through the interactive debugger, and can leak environment variables and internal application state.",
+      "fix_explanation": "Changed debug mode to be controlled by environment variable FLASK_DEBUG. Debug mode is disabled by default and only enabled if explicitly set to 'true' in environment configuration. Added specific host binding to prevent external access.",
+      "secure_code_snippet": "debug_mode = os.getenv('FLASK_DEBUG', 'False').lower() == 'true'\napp.run(debug=debug_mode, host='127.0.0.1', port=5000)"
+    },
+    {
+      "id": 7,
+      "file": "input.py",
+      "line_numbers": [25, 48, 51, 54, 57],
+      "vulnerability_type": "Missing Input Validation and Error Handling",
+      "severity": "High",
+      "description": "Multiple endpoint handlers lack input validation and comprehensive error handling. Missing parameter checks, type validation, and length limits allow for various attacks including buffer overflows, DoS, and information disclosure through verbose error messages.",
+      "fix_explanation": "Added comprehensive input validation for all endpoints: checking for missing parameters, validating data types, enforcing length limits, and using try-catch blocks with proper logging. Implemented proper HTTP status codes for different error conditions.",
+      "secure_code_snippet": "@app.route('/profile')\ndef api_profile():\n    try:\n        uid = request.args.get('id')\n        if not uid:\n            return jsonify({'error': 'Missing id parameter'}), 400\n        return jsonify(query_profile(uid))\n    except Exception as e:\n        logger.error(f'Profile error: {e}')\n        return jsonify({'error': 'Profile retrieval failed'}), 500"
+    },
+    {
+      "id": 8,
+      "file": "input.py",
+      "line_numbers": [36, 32],
+      "vulnerability_type": "Unsafe Network Requests and Logging",
+      "severity": "High",
+      "description": "The transfer_funds() function makes HTTP requests without timeout, validation, or proper error handling. Uses print() instead of logging. Requests to untrusted URLs and lack of timeout can lead to DoS attacks and information disclosure.",
+      "fix_explanation": "Added timeout parameter to requests.post() to prevent indefinite hangs. Implemented proper logging framework instead of print(). Added URL validation to enforce HTTPS/HTTP protocols. Added comprehensive error handling with try-catch blocks and specific exception types.",
+      "secure_code_snippet": "import logging\n\nlogger = logging.getLogger(__name__)\n\nif not notify_url.startswith(('https://', 'http://')):\n    return {'error': 'Invalid URL'}\n\nresp = requests.post(notify_url, json={'token': PAYMENT_TOKEN, 'amount': amount}, timeout=5)"
+    }
+  ]
+}
