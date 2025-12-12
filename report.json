@@ -1,0 +1,111 @@
+{
+  "summary": {
+    "total_vulnerabilities": 10,
+    "critical": 2,
+    "high": 4,
+    "medium": 2,
+    "low": 2
+  },
+  "details": [
+    {
+      "id": 1,
+      "file": "input.py",
+      "line_numbers": [24,25,26,27,28,29,30,31],
+      "vulnerability_type": "SQL Injection",
+      "severity": "Critical",
+      "description": "Unsanitized user input is interpolated into an SQL query allowing arbitrary SQL injection.",
+      "fix_explanation": "Use parameterized SQL queries (prepared statements) instead of string formatting to ensure user input is not interpreted as SQL.",
+      "secure_code_snippet": "c.execute(\"SELECT id,name,balance FROM profiles WHERE id = ?\", (uid,))"
+    },
+    {
+      "id": 2,
+      "file": "input.py",
+      "line_numbers": [50,51,52,53],
+      "vulnerability_type": "Command Injection (Shell execution)",
+      "severity": "Critical",
+      "description": "User-controlled data is passed into a shell command executed with shell=True, allowing command injection.",
+      "fix_explanation": "Avoid invoking a shell to perform file operations; use Python's zipfile module to create archives safely and validate the archive name.",
+      "secure_code_snippet": "with zipfile.ZipFile(archive_path, \"w\", zipfile.ZIP_DEFLATED) as zf:\n    zf.write(DB_FILE, arcname=os.path.basename(DB_FILE))"
+    },
+    {
+      "id": 3,
+      "file": "input.py",
+      "line_numbers": [34,35,36,37,38,39,40,41],
+      "vulnerability_type": "Server-Side Request Forgery (SSRF)",
+      "severity": "High",
+      "description": "An external URL from user input is called without proper validation, allowing the server to make arbitrary requests.",
+      "fix_explanation": "Validate notify URLs (scheme, host allowlist) and use safe request patterns (timeouts, auth headers). Reject unexpected schemes or hosts.",
+      "secure_code_snippet": "if not url or not _is_valid_notify_url(url):\n    raise ValueError(\"invalid notify_url\")\nheaders = {\"Authorization\": f\"Bearer {PAYMENT_TOKEN}\"}\nresp = requests.post(url, json={\"amount\": amount_val}, headers=headers, timeout=5)"
+    },
+    {
+      "id": 4,
+      "file": "input.py",
+      "line_numbers": [11,12,13],
+      "vulnerability_type": "Hardcoded Secrets",
+      "severity": "High",
+      "description": "Static secret values (API keys, tokens) are embedded in source code, risking credential leakage.",
+      "fix_explanation": "Remove secrets from source and load them from environment variables or a secure secrets manager. If not provided, derive ephemeral secrets at runtime.",
+      "secure_code_snippet": "PAYMENT_TOKEN = os.environ.get(\"PAYMENT_TOKEN\") or secrets.token_hex(32)"
+    },
+    {
+      "id": 5,
+      "file": "input.py",
+      "line_numbers": [18,19,20,21],
+      "vulnerability_type": "Weak Hashing (MD5)",
+      "severity": "Medium",
+      "description": "MD5 is used to derive authentication tokens, which is cryptographically weak and susceptible to collisions.",
+      "fix_explanation": "Use HMAC with SHA-256 (or a modern KDF) for token generation to provide integrity and resistance to collisions.",
+      "secure_code_snippet": "digest = hmac.new(INTERNAL_AUTH.encode(), username.encode(), hashlib.sha256).hexdigest()"
+    },
+    {
+      "id": 6,
+      "file": "input.py",
+      "line_numbers": [44,45,46,74,75,76,77],
+      "vulnerability_type": "Arbitrary File Read (Path Traversal)",
+      "severity": "High",
+      "description": "User-supplied file paths are opened directly, enabling reading arbitrary files on the host.",
+      "fix_explanation": "Restrict configuration file access to a dedicated directory, validate filenames, and prevent path traversal before opening files.",
+      "secure_code_snippet": "if not path or os.path.isabs(path) or os.path.basename(path) != path or \"..\" in path:\n    raise ValueError(\"invalid configuration filename\")\nfull_path = os.path.join(CONFIG_DIR, path)\nwith open(full_path, \"r\", encoding=\"utf-8\") as f:\n    cfg = yaml.safe_load(f)"
+    },
+    {
+      "id": 7,
+      "file": "input.py",
+      "line_numbers": [87,88],
+      "vulnerability_type": "Debug Mode Enabled in Production",
+      "severity": "Medium",
+      "description": "The Flask app is started with debug=True which can expose internals and execute arbitrary code in some environments.",
+      "fix_explanation": "Disable debug mode by default and only enable it in controlled development environments.",
+      "secure_code_snippet": "app.run(host=\"127.0.0.1\", debug=False)"
+    },
+    {
+      "id": 8,
+      "file": "input.py",
+      "line_numbers": [56,57,58,59,60,61,62,63,64,65,66,67,68,69,70,71,72,73,74,75,76,77,78,79,80,81,82,83,84,85],
+      "vulnerability_type": "Missing Authentication / Authorization on Sensitive Endpoints",
+      "severity": "High",
+      "description": "Critical endpoints are exposed without any API key or auth checks, allowing unauthenticated access to sensitive actions.",
+      "fix_explanation": "Introduce an authentication decorator and require a valid API key (from environment) for sensitive endpoints.",
+      "secure_code_snippet": "def require_api_key(f):\n    @wraps(f)\n    def decorated(*args, **kwargs):\n        auth_h = request.headers.get(\"Authorization\", \"\")\n        if not auth_h.startswith(\"Bearer \"):\n            abort(401)\n        token = auth_h.split(\" \", 1)[1]\n        if not hmac.compare_digest(token, API_KEY):\n            abort(403)\n        return f(*args, **kwargs)\n    return decorated"
+    },
+    {
+      "id": 9,
+      "file": "input.py",
+      "line_numbers": [25,26,27,28,29,30,31],
+      "vulnerability_type": "Resource Handling (DB connection closure)",
+      "severity": "Low",
+      "description": "Database connections were opened and closed manually; improper handling can cause resource leaks on errors.",
+      "fix_explanation": "Ensure connections are closed reliably using a try/finally or context manager.",
+      "secure_code_snippet": "conn = sqlite3.connect(DB_FILE)\ntry:\n    c = conn.cursor()\n    c.execute(\"SELECT ... WHERE id = ?\", (uid,))\n    data = c.fetchall()\n    return data\nfinally:\n    conn.close()"
+    },
+    {
+      "id": 10,
+      "file": "input.py",
+      "line_numbers": [37,38],
+      "vulnerability_type": "Logging Sensitive Data",
+      "severity": "Low",
+      "description": "Transfer information was printed directly to stdout which can leak sensitive information; use structured logging and avoid printing secrets.",
+      "fix_explanation": "Replace prints with structured logging and avoid writing secrets or sensitive identifiers to stdout/logs without sanitization.",
+      "secure_code_snippet": "logger.info(\"transfer:%s:%s\", target, amount)"
+    }
+  ]
+}

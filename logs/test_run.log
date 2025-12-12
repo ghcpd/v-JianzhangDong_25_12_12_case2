@@ -1,0 +1,36 @@
+
+=== Test run: 2025-12-12T08:33:21.684720Z | env=Windows | in_docker=False ===
+--- Running test for: input_backup.py ---
+Timestamp: 2025-12-12T08:33:22.261514Z
+File: input_backup.py
+Output:
+Running security checks for: input_backup.py
+transfer:1:10
+SECURITY CHECKS FAILED:
+
+1. Hardcoded secret: PAYMENT_TOKEN
+2. Hardcoded secret: MAIL_SERVER_KEY
+3. Hardcoded secret: INTERNAL_AUTH
+4. MD5 hashing used
+5. Shell execution with shell=True detected
+6. Flask debug=True is enabled
+7. Flask endpoints defined without authentication
+8. Arbitrary file read via open(path) and yaml.safe_load
+9. SQL injection: query_profile returned multiple rows for injected id
+10. SSRF: transfer_funds called out to a user-supplied URL without proper validation
+
+Result: vulnerabilities detected.
+
+Exit code: 1
+Test status: PASSED
+--- Running test for: input.py ---
+Timestamp: 2025-12-12T08:33:22.858556Z
+File: input.py
+Output:
+Running security checks for: input.py
+No issues found by lightweight checks.
+INFO:tested_module_1765528402354:transfer:1:10
+
+Exit code: 0
+Test status: PASSED
+=== Final status: TEST PASSED ===
